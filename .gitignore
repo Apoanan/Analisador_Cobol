@@ -1,0 +1,16 @@
+# Arquivos compilados
+build/
+bin/
+
+# Backup files
+*.backup
+*.bak
+
+# Editor files
+.vscode/
+*.swp
+*.swo
+
+# System files
+.DS_Store
+Thumbs.db

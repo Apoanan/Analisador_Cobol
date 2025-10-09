@@ -1,0 +1,6 @@
+ IDENTIFICATION DIVISION.
+       PROGRAM-ID. HELLO.
+       DATA DIVISION.
+       PROCEDURE DIVISION.
+           DISPLAY "Hello World".
+           STOP RUN.
