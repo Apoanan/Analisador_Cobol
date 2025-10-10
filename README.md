@@ -2,7 +2,7 @@
 
 Um analisador l√©xico e sint√°tico para a linguagem COBOL desenvolvido em Flex e Bison.
 
-## ÌæØ Funcionalidades
+## Funcionalidades
 
 - ‚úÖ **Analisador L√©xico** (Flex)
 - ‚úÖ **Analisador Sint√°tico** (Bison) 
@@ -12,7 +12,7 @@ Um analisador l√©xico e sint√°tico para a linguagem COBOL desenvolvido em Flex e
 - ‚úÖ **Declara√ß√µes de vari√°veis** com PIC
 - ‚úÖ **Express√µes aritm√©ticas** e condi√ß√µes
 
-## ÌøóÔ∏è Estrutura do Projeto
+## Estrutura do Projeto
 analisador_cobol/
 ‚îú‚îÄ‚îÄ src/ # C√≥digo fonte
 ‚îú‚îÄ‚îÄ include/ # Headers
@@ -21,7 +21,7 @@ analisador_cobol/
 ‚îú‚îÄ‚îÄ test/ # Casos de teste
 ‚îî‚îÄ‚îÄ Makefile # Sistema de build
 
-## Ì∫Ä Como Usar
+## Como Usar
 
 ```bash
 # Compilar
@@ -29,7 +29,7 @@ make
 
 # Executar an√°lise
 bin/cobol_compiler test/complex_test.cbl
-Ì≥ù Exemplo de C√≥digo COBOL Suportado
+ Exemplo de C√≥digo COBOL Suportado
 
 IDENTIFICATION DIVISION.
 PROGRAM-ID. HELLO.
@@ -40,7 +40,7 @@ PROCEDURE DIVISION.
     DISPLAY "Hello World".
     STOP RUN.
 
-Ìª†Ô∏è Requisitos
+Requisitos
 
 Flex
 
@@ -48,6 +48,6 @@ Bison
 
 GCC
 
-Ì±®‚ÄçÌ≤ª Desenvolvido por
+Desenvolvido por
 
 Apoan√£ Che Ferraz
