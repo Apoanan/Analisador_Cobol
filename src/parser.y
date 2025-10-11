@@ -3,160 +3,108 @@
 #include <stdlib.h>
 #include <string.h>
 
-void yyerror(const char *s);
-int yylex(void);
-
+extern int yylex();
+extern int yyparse();
 extern FILE *yyin;
-extern int yylineno;
+
+void yyerror(const char *s) {
+    fprintf(stderr, "Erro sintático: %s\n", s);
+}
+
 %}
 
 %union {
-    char *str;
-    int count;
+    int level;
+    double number;
+    char *string;
+    char *identifier;
 }
 
-%token <str> IDENTIFIER NUMBER STRING LEVEL_NUMBER
 %token IDENTIFICATION DIVISION PROGRAM_ID DATA PROCEDURE
-%token WORKING_STORAGE FILE_ LINKAGE SECTION
-%token PIC PICTURE VALUE USAGE
-%token DISPLAY MOVE TO FROM STOP RUN
-%token IF THEN ELSE END_IF COMPUTE
+%token MOVE TO DISPLAY IF ELSE END_IF STOP RUN
+%token USING VALUE PIC COMP COMP_3 PERFORM UNTIL END_PERFORM
+%token ADD SUBTRACT MULTIPLY DIVIDE COMPUTE ACCEPT FROM
+%token CALL RETURNING WORKING_STORAGE LINKAGE SECTION
+%token AUTHOR IS THEN TIMES BY
 %token GEQ LEQ NEQ GT LT EQ
 %token PLUS MINUS MULT DIV
-%token COMMA DOT LPAREN RPAREN
-%token AUTHOR INSTALLATION DATE_WRITTEN
-%token END_PERFORM
+%token COMMA DOT LPAREN RPAREN COLON
+%token <level> LEVEL_NUM
+%token <number> NUMBER
+%token <string> STRING
+%token <identifier> IDENTIFIER
 
-%type <count> display_list
-%type <str> expression string_value pic_clause condition
-%type <count> data_declarations identification_clauses optional_identification_clauses
+%start program
 
 %%
 
-program:
-    identification_division
-    optional_data_division
-    procedure_division
+program: identification_division data_division procedure_division
     {
-        printf("✓ Programa COBOL analisado com sucesso!\n");
+        printf("Programa COBOL válido!\n");
     }
     ;
 
 identification_division:
     IDENTIFICATION DIVISION DOT
-    program_id_clause
-    optional_identification_clauses
+    program_id
+    optional_paragraphs
+    ;
+
+program_id:
+    PROGRAM_ID DOT IDENTIFIER
     {
-        printf("→ Identificação completa\n");
+        printf("Programa: %s\n", $3);
     }
     ;
 
-program_id_clause:
-    PROGRAM_ID DOT IDENTIFIER DOT
+optional_paragraphs:
+    /* vazio */
+    | AUTHOR DOT IDENTIFIER DOT
     {
-        printf("→ Programa: %s\n", $3);
-        free($3);
-    }
-    ;
-
-optional_identification_clauses:
-    identification_clauses
-    | /* vazio */
-    {
-        printf("→ Sem cláusulas adicionais de identificação\n");
-    }
-    ;
-
-identification_clauses:
-    identification_clause
-    {
-        $$ = 1;
-    }
-    | identification_clauses identification_clause
-    {
-        $$ = $1 + 1;
-    }
-    ;
-
-identification_clause:
-    AUTHOR DOT IDENTIFIER DOT
-    {
-        printf("→ Autor: %s\n", $3);
-        free($3);
-    }
-    ;
-
-optional_data_division:
-    data_division
-    | /* vazio */
-    {
-        printf("→ Seção DATA (omitida)\n");
+        printf("Autor: %s\n", $3);
     }
     ;
 
 data_division:
     DATA DIVISION DOT
     working_storage_section
-    {
-        printf("→ Seção DATA\n");
-    }
     ;
 
 working_storage_section:
     WORKING_STORAGE SECTION DOT
-    data_declarations
+    data_items
+    ;
+
+data_items:
+    /* vazio */
+    | data_item data_items
+    ;
+
+data_item:
+    LEVEL_NUM IDENTIFIER picture_clause optional_value DOT
     {
-        printf("→ Seção WORKING-STORAGE\n");
-    }
-    | /* vazio */
-    {
-        printf("→ Seção WORKING-STORAGE (vazia)\n");
+        printf("Variável declarada: %s nível %d\n", $2, $1);
     }
     ;
 
-data_declarations:
-    data_declaration
-    {
-        $$ = 1;
-    }
-    | data_declarations data_declaration
-    {
-        $$ = $1 + 1;
-    }
-    | /* vazio */
-    {
-        $$ = 0;
-    }
+picture_clause:
+    PIC STRING
+    | PIC IS STRING
     ;
 
-data_declaration:
-    LEVEL_NUMBER IDENTIFIER pic_clause DOT
-    {
-        printf("→ Variável: nível %s, nome %s\n", $1, $2);
-        free($1);
-        free($2);
-    }
+optional_value:
+    /* vazio */
+    | VALUE literal
     ;
 
-pic_clause:
-    PIC string_value
-    | PICTURE string_value
-    ;
-
-string_value:
-    STRING
-    {
-        printf("  Tipo: %s\n", $1);
-        free($1);
-    }
+literal:
+    NUMBER
+    | STRING
     ;
 
 procedure_division:
     PROCEDURE DIVISION DOT
     statements
-    {
-        printf("→ Seção PROCEDURE\n");
-    }
     ;
 
 statements:
@@ -165,156 +113,147 @@ statements:
     ;
 
 statement:
-    DISPLAY display_list DOT
-    {
-        printf("→ Comando: DISPLAY com %d argumentos\n", $2);
-    }
-    | MOVE expression TO IDENTIFIER DOT
-    {
-        printf("→ Comando: MOVE para %s\n", $4);
-        free($4);
-    }
-    | COMPUTE IDENTIFIER EQ expression DOT
-    {
-        printf("→ Comando: COMPUTE %s = ...\n", $2);
-        free($2);
-    }
-    | STOP RUN DOT
-    {
-        printf("→ Comando: STOP RUN\n");
-    }
+    move_statement
+    | display_statement
     | if_statement
+    | perform_statement
+    | compute_statement
+    | accept_statement
+    | call_statement
+    | stop_statement
+    | arithmetic_statement
     ;
 
-/* REGRA PRINCIPAL DO IF (Permite múltiplos statements no THEN e ELSE) */
+move_statement:
+    MOVE literal TO IDENTIFIER DOT
+    {
+        printf("Instrução MOVE para: %s\n", $4);
+    }
+    | MOVE IDENTIFIER TO IDENTIFIER DOT
+    {
+        printf("Instrução MOVE: %s -> %s\n", $2, $4);
+    }
+    ;
+
+display_statement:
+    DISPLAY literal DOT
+    {
+        printf("Instrução DISPLAY\n");
+    }
+    | DISPLAY IDENTIFIER DOT
+    {
+        printf("Instrução DISPLAY: %s\n", $2);
+    }
+    ;
+
 if_statement:
-    IF condition THEN statements optional_else END_IF DOT
+    IF condition THEN statements else_clause END_IF DOT
     {
-        printf("→ Estrutura IF/THEN/ELSE completa\n");
+        printf("Estrutura IF válida\n");
     }
     ;
 
-/* REGRA DO ELSE (Opcional) */
-optional_else:
-    ELSE statements
-    {
-        printf("→ Bloco ELSE reconhecido\n");
-    }
-    | /* vazio (epsilon) */
-    {
-        printf("→ Sem bloco ELSE\n");
-    }
+else_clause:
+    /* vazio */
+    | ELSE statements
     ;
 
 condition:
-    expression GT expression
+    IDENTIFIER
+    | literal
+    ;
+
+perform_statement:
+    PERFORM UNTIL condition statements END_PERFORM DOT
     {
-        printf("  Condição: maior que\n");
-        $$ = NULL;
-    }
-    | expression LT expression
-    {
-        printf("  Condição: menor que\n");
-        $$ = NULL;
-    }
-    | expression EQ expression
-    {
-        printf("  Condição: igual a\n");
-        $$ = NULL;
-    }
-    | expression GEQ expression
-    {
-        printf("  Condição: maior ou igual\n");
-        $$ = NULL;
-    }
-    | expression LEQ expression
-    {
-        printf("  Condição: menor ou igual\n");
-        $$ = NULL;
+        printf("Loop PERFORM válido\n");
     }
     ;
 
-display_list:
-    expression
+compute_statement:
+    COMPUTE IDENTIFIER EQ expression DOT
     {
-        $$ = 1;
+        printf("Instrução COMPUTE: %s = expressão\n", $2);
     }
-    | display_list expression
+    ;
+
+arithmetic_statement:
+    ADD literal TO IDENTIFIER DOT
     {
-        $$ = $1 + 1;
+        printf("Instrução ADD para: %s\n", $4);
+    }
+    | SUBTRACT literal FROM IDENTIFIER DOT
+    {
+        printf("Instrução SUBTRACT de: %s\n", $4);
+    }
+    | MULTIPLY literal BY IDENTIFIER DOT
+    {
+        printf("Instrução MULTIPLY em: %s\n", $4);
+    }
+    | DIVIDE literal BY IDENTIFIER DOT
+    {
+        printf("Instrução DIVIDE em: %s\n", $4);
+    }
+    ;
+
+accept_statement:
+    ACCEPT IDENTIFIER DOT
+    {
+        printf("Instrução ACCEPT: %s\n", $2);
+    }
+    ;
+
+call_statement:
+    CALL IDENTIFIER DOT
+    {
+        printf("Chamada: %s\n", $2);
+    }
+    ;
+
+stop_statement:
+    STOP RUN DOT
+    {
+        printf("Programa finalizado com STOP RUN\n");
     }
     ;
 
 expression:
+    term
+    | expression PLUS term
+    | expression MINUS term
+    ;
+
+term:
+    factor
+    | term MULT factor
+    | term DIV factor
+    ;
+
+factor:
     NUMBER
-    {
-        printf("  Valor: %s\n", $1);
-        free($1);
-        $$ = $1;
-    }
-    | STRING
-    {
-        printf("  Texto: %s\n", $1);
-        free($1);
-        $$ = $1;
-    }
     | IDENTIFIER
-    {
-        printf("  Variável: %s\n", $1);
-        free($1);
-        $$ = $1;
-    }
-    | expression PLUS expression
-    {
-        printf("  Operação: soma\n");
-        $$ = NULL;
-    }
-    | expression MINUS expression
-    {
-        printf("  Operação: subtração\n");
-        $$ = NULL;
-    }
-    | expression MULT expression
-    {
-        printf("  Operação: multiplicação\n");
-        $$ = NULL;
-    }
-    | expression DIV expression
-    {
-        printf("  Operação: divisão\n");
-        $$ = NULL;
-    }
     ;
 
 %%
 
-void yyerror(const char *s) {
-    fprintf(stderr, "Erro sintático (linha %d): %s\n", yylineno, s);
-    fprintf(stderr, "Contexto: Verifique a estrutura IF/THEN/ELSE\n");
-}
-
 int main(int argc, char *argv[]) {
     if (argc < 2) {
-        fprintf(stderr, "Uso: %s <arquivo.cbl>\n", argv[0]);
+        printf("Uso: %s arquivo.cbl\n", argv[0]);
         return 1;
     }
     
     yyin = fopen(argv[1], "r");
     if (!yyin) {
-        perror("Erro ao abrir arquivo");
+        printf("Erro ao abrir arquivo: %s\n", argv[1]);
         return 1;
     }
     
-    printf("��� Analisando: %s\n\n", argv[1]);
-    int result = yyparse();
-    
-    fclose(yyin);
-    
-    if (result == 0) {
-        printf("\n��� Análise concluída com sucesso!\n");
+    if (yyparse() == 0) {
+        printf("Análise sintática concluída com sucesso!\n");
     } else {
-        printf("\n❌ Análise falhou\n");
+        printf("Análise sintática encontrou erros.\n");
     }
     
-    return result;
+    fclose(yyin);
+    return 0;
 }
